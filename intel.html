@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laghn.AI — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400..600&family=Inter:wght@400;500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ivory:#FBF5EA;
+    --ivory-deep:#F3E9D6;
+    --marigold:#E8A628;
+    --marigold-deep:#C9871A;
+    --rani:#B23A6D;
+    --rani-deep:#8A2952;
+    --maroon:#4A1526;
+    --sage:#6E7A4F;
+    --ink:#2B211B;
+    --ink-soft:#6b5f54;
+    --line:#e3d5bb;
+    --white:#fffdf8;
+    --radius:14px;
+    --shadow: 0 8px 24px -12px rgba(74,21,38,.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ivory);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Fraunces',serif;}
+  .util{font-family:'Work Sans',sans-serif;}
+
+  /* ---------- Mandap arch signature ---------- */
+  .arch-divider{
+    width:100%; height:26px; display:flex; overflow:hidden; margin:0;
+  }
+  .arch-divider svg{width:100%;height:100%;display:block;}
+
+  .app{display:flex; min-height:100vh;}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:230px; flex-shrink:0; background:var(--maroon); color:var(--ivory);
+    padding:28px 18px; display:flex; flex-direction:column; gap:4px;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{display:flex; align-items:center; gap:10px; margin-bottom:26px; padding:0 6px;}
+  .brand svg{width:30px;height:30px;flex-shrink:0;}
+  .brand span{font-family:'Fraunces',serif; font-size:20px; font-weight:600; letter-spacing:.3px;}
+  .nav-item{
+    display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px;
+    color:#f0e2d0; text-decoration:none; font-size:14px; font-weight:500; cursor:pointer;
+    border:1px solid transparent; transition:.15s;
+  }
+  .nav-item:hover{background:rgba(255,255,255,.06);}
+  .nav-item.active{background:var(--marigold); color:var(--maroon); font-weight:600;}
+  .nav-item .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5;}
+  .nav-section-label{font-size:10.5px; text-transform:uppercase; letter-spacing:1.2px; opacity:.55; margin:16px 0 6px 12px;}
+  .sidebar-foot{margin-top:auto; padding-top:16px; border-top:1px solid rgba(255,255,255,.12); font-size:12px; opacity:.65;}
+
+  /* ---------- Main ---------- */
+  .main{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 32px; border-bottom:1px solid var(--line); background:var(--white);
+  }
+  .topbar h1{font-size:20px; margin:0; font-weight:600;}
+  .topbar .sub{font-size:12.5px; color:var(--ink-soft); margin-top:2px;}
+  .view{padding:32px; max-width:1080px;}
+  .view[hidden]{display:none;}
+
+  /* ---------- Buttons / inputs ---------- */
+  .btn{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:14px; padding:10px 18px;
+    border-radius:10px; border:none; cursor:pointer; transition:.15s; display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn-primary{background:var(--rani); color:var(--white);}
+  .btn-primary:hover{background:var(--rani-deep);}
+  .btn-primary:disabled{background:#d8c9c9; cursor:not-allowed;}
+  .btn-ghost{background:transparent; color:var(--maroon); border:1.5px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--rani); color:var(--rani);}
+  .btn-marigold{background:var(--marigold); color:var(--maroon);}
+  .btn-marigold:hover{background:var(--marigold-deep); color:var(--white);}
+  .btn-sm{padding:7px 12px; font-size:12.5px; border-radius:8px;}
+  input,select,textarea{
+    font-family:'Inter',sans-serif; font-size:14px; padding:10px 12px; border-radius:9px;
+    border:1.5px solid var(--line); background:var(--white); color:var(--ink); width:100%;
+  }
+  input:focus,select:focus,textarea:focus,button:focus-visible,.nav-item:focus-visible{
+    outline:2.5px solid var(--marigold); outline-offset:1px;
+  }
+  label{font-size:12.5px; font-weight:600; color:var(--ink-soft); display:block; margin-bottom:5px;}
+  .field{margin-bottom:14px;}
+  .error-text{color:var(--rani-deep); font-size:12.5px; margin-top:5px; display:none;}
+  .field.invalid input, .field.invalid select{border-color:var(--rani-deep); background:#fbecef;}
+  .field.invalid .error-text{display:block;}
+
+  .card{background:var(--white); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow);}
+  .grid{display:grid; gap:18px;}
+  .grid-3{grid-template-columns:repeat(3,1fr);}
+  .grid-2{grid-template-columns:repeat(2,1fr);}
+  @media(max-width:900px){.grid-3,.grid-2{grid-template-columns:1fr;}}
+
+  .pill{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:99px;}
+  .pill-ok{background:#e9f0e2; color:var(--sage);}
+  .pill-warn{background:#fbeceb; color:var(--rani-deep);}
+  .pill-info{background:#fdf0d9; color:var(--marigold-deep);}
+
+  .toast-wrap{position:fixed; top:20px; right:20px; z-index:999; display:flex; flex-direction:column; gap:10px;}
+  .toast{
+    background:var(--maroon); color:var(--ivory); padding:12px 18px; border-radius:10px;
+    font-size:13.5px; box-shadow:var(--shadow); display:flex; align-items:center; gap:10px;
+    animation:slidein .25s ease-out;
+  }
+  @keyframes slidein{from{transform:translateX(30px); opacity:0;} to{transform:translateX(0); opacity:1;}}
+
+  .empty-state{
+    text-align:center; padding:48px 20px; border:1.5px dashed var(--line); border-radius:var(--radius); color:var(--ink-soft);
+  }
+  .empty-state .arch-icon{margin:0 auto 14px;}
+
+  /* progress dots (garland) */
+  .garland{display:flex; align-items:center; gap:6px; margin-bottom:22px;}
+  .garland .bead{width:11px;height:11px;border-radius:50%; background:var(--line);}
+  .garland .bead.active{background:var(--marigold);}
+  .garland .bead.done{background:var(--sage);}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--ink-soft); padding:8px 10px; border-bottom:1.5px solid var(--line);}
+  td{padding:10px 10px; border-bottom:1px solid var(--line);}
+  tr:last-child td{border-bottom:none;}
+
+  .progress-bar{width:100%; height:8px; background:var(--ivory-deep); border-radius:99px; overflow:hidden;}
+  .progress-bar > div{height:100%; background:var(--marigold); border-radius:99px; transition:width .4s;}
+  .progress-bar.over > div{background:var(--rani);}
+
+  .kanban{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .kanban-col h4{font-size:12.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--ink-soft); margin:0 0 10px;}
+  .kanban-card{background:var(--white); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:13px; cursor:grab;}
+  .kanban-drop{min-height:60px; background:var(--ivory-deep); border-radius:10px; padding:6px;}
+
+  .chat-window{background:var(--white); border:1px solid var(--line); border-radius:var(--radius); display:flex; flex-direction:column; height:420px;}
+  .chat-msgs{flex:1; overflow-y:auto; padding:18px; display:flex; flex-direction:column; gap:12px;}
+  .msg{max-width:75%; padding:10px 14px; border-radius:14px; font-size:13.5px; line-height:1.45;}
+  .msg.user{align-self:flex-end; background:var(--rani); color:var(--white); border-bottom-right-radius:4px;}
+  .msg.ai{align-self:flex-start; background:var(--ivory-deep); color:var(--ink); border-bottom-left-radius:4px;}
+  .msg.ai .flag{color:var(--rani-deep); font-weight:600;}
+  .chip-row{display:flex; flex-wrap:wrap; gap:8px; padding:0 18px 12px;}
+  .chip{background:var(--ivory-deep); border:1px solid var(--line); border-radius:99px; padding:6px 12px; font-size:12px; cursor:pointer;}
+  .chip:hover{border-color:var(--rani);}
+  .chat-input{display:flex; gap:10px; padding:14px; border-top:1px solid var(--line);}
+
+  .vendor-card img.ph{width:100%; height:110px; border-radius:10px; background:linear-gradient(135deg,var(--marigold),var(--rani)); margin-bottom:10px;}
+  .helper{font-size:12px; color:var(--ink-soft); margin-top:4px;}
+
+  .landing-hero{
+    background:radial-gradient(circle at 20% 20%, rgba(232,166,40,.18), transparent 55%), var(--maroon);
+    color:var(--ivory); padding:64px 40px; text-align:center; position:relative; overflow:hidden;
+  }
+  .landing-hero h1{font-size:44px; margin:0 0 10px; font-weight:500;}
+  .landing-hero p{font-size:16px; opacity:.85; max-width:520px; margin:0 auto 26px;}
+
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+</style>
+</head>
+<body>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <nav class="sidebar" aria-label="Primary">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" fill="none"><path d="M4 30 Q4 12 20 8 Q36 12 36 30" stroke="#E8A628" stroke-width="3" fill="none"/><circle cx="20" cy="8" r="2.4" fill="#E8A628"/></svg>
+      <span>Laghn.AI</span>
+    </div>
+    <div class="nav-section-label">Start</div>
+    <div class="nav-item" data-view="landing"><span class="dot"></span>Landing</div>
+    <div class="nav-item" data-view="auth"><span class="dot"></span>Sign up / Log in</div>
+    <div class="nav-item" data-view="onboarding"><span class="dot"></span>Onboarding</div>
+    <div class="nav-section-label">Workspace</div>
+    <div class="nav-item" data-view="dashboard"><span class="dot"></span>Dashboard</div>
+    <div class="nav-item" data-view="budget"><span class="dot"></span>Budget AI</div>
+    <div class="nav-item" data-view="vendors"><span class="dot"></span>Vendor Marketplace</div>
+    <div class="nav-item" data-view="concierge"><span class="dot"></span>AI Concierge</div>
+    <div class="nav-item" data-view="guests"><span class="dot"></span>Guests &amp; Seating</div>
+    <div class="nav-item" data-view="tasks"><span class="dot"></span>Tasks</div>
+    <div class="sidebar-foot util">Prototype build · client-side only<br>All data resets on refresh</div>
+  </nav>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="topTitle">Laghn.AI</h1>
+        <div class="sub" id="topSub">One shared workspace for planning a wedding</div>
+      </div>
+      <div class="pill pill-info" id="statusPill">Prototype mode</div>
+    </div>
+
+    <!-- ============ LANDING ============ -->
+    <section class="view" id="view-landing">
+      <div class="landing-hero" style="border-radius:var(--radius);">
+        <svg width="60" height="60" viewBox="0 0 40 40" style="margin-bottom:14px;"><path d="M4 30 Q4 12 20 8 Q36 12 36 30" stroke="#E8A628" stroke-width="3" fill="none"/><circle cx="20" cy="8" r="2.4" fill="#E8A628"/></svg>
+        <h1 class="display">Every decision. One shared table.</h1>
+        <p>Budget, vendors, guests, tasks, and family — finally talking to each other, with AI that acts, not just answers.</p>
+        <button class="btn btn-marigold" onclick="goto('auth')">Plan my wedding free</button>
+      </div>
+      <div class="grid grid-3" style="margin-top:26px;">
+        <div class="card"><h3 style="margin-top:0;font-size:15px;">Fragmentation, solved</h3><p class="helper">One workspace replaces the spreadsheet, the WhatsApp group, and the notebook.</p></div>
+        <div class="card"><h3 style="margin-top:0;font-size:15px;">Booking updates budget</h3><p class="helper">No manual reconciliation — a confirmed vendor booking moves spend automatically.</p></div>
+        <div class="card"><h3 style="margin-top:0;font-size:15px;">AI that takes action</h3><p class="helper">Ask the Concierge to move budget or add a task — it does it, and shows you what changed.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ AUTH ============ -->
+    <section class="view" id="view-auth" hidden>
+      <div class="card" style="max-width:420px; margin:0 auto;">
+        <div style="display:flex; gap:8px; margin-bottom:18px;">
+          <button class="btn btn-sm" id="tabSignup" style="flex:1;" onclick="setAuthTab('signup')">Sign up</button>
+          <button class="btn btn-sm btn-ghost" id="tabLogin" style="flex:1;" onclick="setAuthTab('login')">Log in</button>
+        </div>
+
+        <div id="signupForm">
+          <div class="field">
+            <label for="su-role">I am the</label>
+            <select id="su-role"><option>Couple</option><option>Planner</option><option>Vendor</option></select>
+          </div>
+          <div class="field" id="f-name">
+            <label for="su-name">Full name</label>
+            <input id="su-name" placeholder="e.g. Meera Shah">
+            <div class="error-text">Please enter your name.</div>
+          </div>
+          <div class="field" id="f-email">
+            <label for="su-email">Email</label>
+            <input id="su-email" placeholder="you@email.com">
+            <div class="error-text">This email is already registered. <a href="#" onclick="setAuthTab('login');return false;" style="color:var(--rani-deep);">Log in instead</a>.</div>
+          </div>
+          <div class="field" id="f-pass">
+            <label for="su-pass">Password</label>
+            <input id="su-pass" type="password" placeholder="At least 8 characters">
+            <div class="error-text">Password must be at least 8 characters.</div>
+          </div>
+          <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="submitSignup()">Create account</button>
+          <button class="btn btn-ghost" style="width:100%; justify-content:center; margin-top:10px;" onclick="oauthSignup()">Continue with Google</button>
+          <p class="helper" style="margin-top:12px;">Try triggering an error: use <b>taken@laghn.ai</b> as email, or a short password.</p>
+        </div>
+
+        <div id="loginForm" style="display:none;">
+          <div class="field" id="f-login-email"><label for="li-email">Email</label><input id="li-email" placeholder="you@email.com"><div class="error-text">Required.</div></div>
+          <div class="field" id="f-login-pass"><label for="li-pass">Password</label><input id="li-pass" type="password" placeholder="Password"><div class="error-text">Incorrect email or password.</div></div>
+          <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="submitLogin()">Log in</button>
+          <p class="helper">Try: <b>unverified@laghn.ai</b> to see the verify-email block.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ONBOARDING ============ -->
+    <section class="view" id="view-onboarding" hidden>
+      <div class="garland" id="obGarland"></div>
+      <div class="card" style="max-width:520px;">
+        <div id="ob-step-1">
+          <h3 style="margin-top:0;">Tell us about the two of you</h3>
+          <div class="field" id="f-ob-names"><label>Partner 1 &amp; Partner 2 names</label>
+            <div style="display:flex; gap:10px;"><input id="ob-name1" placeholder="Partner 1"><input id="ob-name2" placeholder="Partner 2"></div>
+            <div class="error-text">Both names are needed to continue.</div>
+          </div>
+          <div class="field" id="f-ob-date"><label>Wedding date</label><input id="ob-date" type="date">
+            <div class="error-text">Pick a date in the future.</div>
+          </div>
+        </div>
+        <div id="ob-step-2" style="display:none;">
+          <h3 style="margin-top:0;">The shape of your wedding</h3>
+          <div class="field"><label>Wedding type</label><select id="ob-type"><option>Traditional Hindu</option><option>Destination</option><option>Court + Reception</option><option>Interfaith</option></select></div>
+          <div class="field"><label>Destination city</label><input id="ob-city" placeholder="e.g. Udaipur"></div>
+          <div class="field"><label>Religion / tradition</label><input id="ob-religion" placeholder="e.g. Hindu, Sikh, Christian..."></div>
+        </div>
+        <div id="ob-step-3" style="display:none;">
+          <h3 style="margin-top:0;">Scale it</h3>
+          <div class="field"><label>Guest count: <span id="ob-guest-val">150</span></label><input type="range" id="ob-guests" min="20" max="800" value="150" oninput="document.getElementById('ob-guest-val').textContent=this.value"></div>
+          <div class="field"><label>Total budget: ₹<span id="ob-budget-val">15,00,000</span></label><input type="range" id="ob-budget" min="300000" max="10000000" step="50000" value="1500000" oninput="document.getElementById('ob-budget-val').textContent=Number(this.value).toLocaleString('en-IN')"></div>
+        </div>
+        <div id="ob-step-4" style="display:none;">
+          <h3 style="margin-top:0;">Style &amp; language</h3>
+          <div class="field"><label>Theme</label><select id="ob-theme"><option>Royal Rajwada</option><option>Minimal Ivory</option><option>Marigold & Sage</option><option>Modern Fusion</option></select></div>
+          <div class="field"><label>Primary language</label><select id="ob-lang"><option>English</option><option>Hindi</option><option>Gujarati</option><option>Tamil</option></select></div>
+          <div class="field"><label>Food preference</label><select id="ob-food"><option>Vegetarian</option><option>Vegetarian + Jain</option><option>Mixed</option></select></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:18px;">
+          <button class="btn btn-ghost" id="obBack" onclick="obNav(-1)" style="visibility:hidden;">Back</button>
+          <button class="btn btn-primary" id="obNext" onclick="obNav(1)">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view" id="view-dashboard" hidden>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="pill pill-info">Countdown</div>
+          <h2 style="margin:10px 0 0;" id="dashCountdown">— days to go</h2>
+          <p class="helper" id="dashDateLine">Set your date in onboarding</p>
+        </div>
+        <div class="card">
+          <div class="pill pill-ok">Budget snapshot</div>
+          <h2 style="margin:10px 0 4px;">₹<span id="dashSpent">0</span> <span style="font-size:14px; color:var(--ink-soft); font-weight:400;">of ₹<span id="dashTotal">0</span></span></h2>
+          <div class="progress-bar" id="dashBar"><div style="width:0%"></div></div>
+        </div>
+        <div class="card">
+          <div class="pill pill-warn">AI suggestion</div>
+          <p style="margin:10px 0 0; font-size:13.5px;" id="dashSuggestion">Complete onboarding to get your first suggestion.</p>
+          <button class="btn btn-sm btn-ghost" style="margin-top:10px;" onclick="goto('concierge')">Open Concierge</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px;">
+        <h3 style="margin-top:0;">Your happy path so far</h3>
+        <div id="happyPathList"></div>
+      </div>
+    </section>
+
+    <!-- ============ BUDGET AI ============ -->
+    <section class="view" id="view-budget" hidden>
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h3 style="margin:0;">Recalculate for guest count</h3>
+            <p class="helper" style="margin-top:4px;">Only guest-dependent categories (Catering, Venue, Invitations) shift. Photography stays fixed.</p>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input type="number" id="budGuestInput" style="width:100px;" min="0">
+            <button class="btn btn-marigold btn-sm" onclick="recalcBudget()">Recalculate</button>
+          </div>
+        </div>
+      </div>
+      <div id="budgetCats" class="grid grid-3"></div>
+      <div class="card" style="margin-top:18px;">
+        <h3 style="margin-top:0;">Forecast</h3>
+        <p class="helper" id="forecastText">—</p>
+      </div>
+    </section>
+
+    <!-- ============ VENDORS ============ -->
+    <section class="view" id="view-vendors" hidden>
+      <div class="card" style="margin-bottom:18px;">
+        <h3 style="margin-top:0;">AI Vendor Matchmaker</h3>
+        <div style="display:flex; gap:10px;">
+          <input id="matchQuery" placeholder="Describe your vision — e.g. royal, marigold-heavy décor, budget-conscious">
+          <button class="btn btn-primary" onclick="runMatch()">Find vendors</button>
+        </div>
+        <div class="error-text" id="matchErr" style="display:none; margin-top:6px;">Tell us a little about your vision first.</div>
+        <p class="helper" id="matchExplain" style="margin-top:8px;"></p>
+      </div>
+      <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <select id="vFilterCat" onchange="renderVendors()"><option value="">All categories</option><option>Photography</option><option>Catering</option><option>Decor</option><option>Venue</option></select>
+        <select id="vFilterCity" onchange="renderVendors()"><option value="">All cities</option><option>Udaipur</option><option>Jaipur</option><option>Goa</option><option>Delhi</option></select>
+        <button class="btn btn-ghost btn-sm" onclick="resetVendorFilters()">Reset filters</button>
+      </div>
+      <div id="vendorGrid" class="grid grid-3"></div>
+    </section>
+
+    <!-- ============ CONCIERGE ============ -->
+    <section class="view" id="view-concierge" hidden>
+      <div class="chat-window">
+        <div class="chat-msgs" id="chatMsgs"></div>
+        <div class="chip-row" id="chatChips"></div>
+        <div class="chat-input">
+          <input id="chatInput" placeholder="Ask the Concierge to do something..." onkeydown="if(event.key==='Enter')sendConcierge()">
+          <button class="btn btn-primary" onclick="sendConcierge()">Send</button>
+        </div>
+      </div>
+      <p class="helper" style="margin-top:10px;">Try: "Move ₹20,000 from Transport to Decoration" · "Add a task to confirm florist by Friday" · "Move ₹5,00,000 from Food to Venue" · gibberish text</p>
+    </section>
+
+    <!-- ============ GUESTS ============ -->
+    <section class="view" id="view-guests" hidden>
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input id="guestSearch" placeholder="Search guests by name..." oninput="renderGuests()" style="max-width:240px;">
+          <select id="guestFilterRsvp" onchange="renderGuests()">
+            <option value="">All RSVP</option><option>Confirmed</option><option>Pending</option><option>Declined</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" onclick="clearGuestFilters()">Reset filters</button>
+          <button class="btn btn-marigold btn-sm" style="margin-left:auto;" onclick="runSeatOptimizer()">Run AI Seat Optimizer</button>
+        </div>
+      </div>
+      <div class="card" id="guestTableWrap"></div>
+      <div class="card" style="margin-top:18px;" id="seatingResult"></div>
+    </section>
+
+    <!-- ============ TASKS ============ -->
+    <section class="view" id="view-tasks" hidden>
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input id="taskTitle" placeholder="Task title" style="max-width:220px;">
+          <input id="taskDue" type="date">
+          <button class="btn btn-primary btn-sm" onclick="addTask()">Add task</button>
+        </div>
+        <div class="error-text" id="taskErr" style="display:none;">A task needs a title.</div>
+      </div>
+      <div class="kanban" id="kanbanBoard"></div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+============================================================ */
+const state = {
+  authedEmail: null,
+  onboarding: { step:1, name1:'', name2:'', date:'', type:'', city:'', religion:'', guests:150, budget:1500000, theme:'', lang:'', food:'' },
+  onboardingComplete: false,
+  budget: {
+    total: 1500000,
+    guests: 150,
+    categories: [
+      {name:'Venue', dependent:true, base:600, spent:0},
+      {name:'Catering', dependent:true, base:900, spent:0},
+      {name:'Invitations', dependent:true, base:60, spent:0},
+      {name:'Photography', dependent:false, planned:180000, spent:0},
+      {name:'Decoration', dependent:false, planned:150000, spent:0},
+      {name:'Transport', dependent:false, planned:80000, spent:0},
+    ]
+  },
+  vendors: [
+    {name:'Rani Mahal Decor', cat:'Decor', city:'Udaipur', price:220000, tags:['royal','marigold','décor'], booked:false},
+    {name:'Marigold Lens Studio', cat:'Photography', city:'Jaipur', price:150000, tags:['candid','budget-conscious'], booked:false},
+    {name:'Saffron Table Catering', cat:'Catering', city:'Udaipur', price:850000, tags:['royal','vegetarian'], booked:false},
+    {name:'Lake Palace Venue', cat:'Venue', city:'Udaipur', price:1200000, tags:['royal','heritage'], booked:false},
+    {name:'Goa Breeze Decor', cat:'Decor', city:'Goa', price:180000, tags:['minimal','beach'], booked:false},
+    {name:'Delhi Durbar Catering', cat:'Catering', city:'Delhi', price:600000, tags:['budget-conscious','north indian'], booked:false},
+  ],
+  guests: [
+    {name:'Anita Shah', rsvp:'Confirmed'}, {name:'Rakesh Mehta', rsvp:'Pending'},
+    {name:'Priya Verma', rsvp:'Confirmed'}, {name:'Sanjay Rao', rsvp:'Declined'},
+    {name:'Meera Iyer', rsvp:'Confirmed'}, {name:'Vikram Singh', rsvp:'Pending'},
+  ],
+  tasks: [
+    {id:1, title:'Book venue', due:'2026-09-01', status:'todo'},
+    {id:2, title:'Send save-the-dates', due:'2026-08-15', status:'doing'},
+    {id:3, title:'Finalize menu', due:'2026-09-20', status:'done'},
+  ],
+  nextTaskId: 4,
+  chatHistory: [],
+};
+
+/* ============================================================
+   NAV
+============================================================ */
+function goto(view){
+  document.querySelectorAll('.view').forEach(v=>v.hidden = (v.id !== 'view-'+view));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.view===view));
+  const titles = {landing:['Laghn.AI','One shared workspace for planning a wedding'],
+    auth:['Get started','Sign up or log in'],
+    onboarding:['Onboarding','A few quick steps to set up your workspace'],
+    dashboard:['Dashboard','Your wedding at a glance'],
+    budget:['Budget AI','Planned vs. spent, recalculated live'],
+    vendors:['Vendor Marketplace','Book vendors — your budget updates automatically'],
+    concierge:['AI Concierge','Tell it what to do, in plain language'],
+    guests:['Guests & Seating','Manage RSVPs and let AI seat your tables'],
+    tasks:['Tasks','Kanban, checklist, and calendar views (Kanban shown)']};
+  document.getElementById('topTitle').textContent = titles[view][0];
+  document.getElementById('topSub').textContent = titles[view][1];
+  if(view==='dashboard') renderDashboard();
+  if(view==='budget') renderBudget();
+  if(view==='vendors') renderVendors();
+  if(view==='concierge') renderChat();
+  if(view==='guests') renderGuests();
+  if(view==='tasks') renderTasks();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click', ()=>goto(n.dataset.view)));
+
+function toast(msg, kind){
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className='toast';
+  el.innerHTML = `<span>${msg}</span>`;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+function setFieldError(fieldId, show){
+  const f = document.getElementById(fieldId);
+  if(!f) return;
+  f.classList.toggle('invalid', show);
+}
+
+/* ============================================================
+   AUTH  (TC-AUTH edge cases)
+============================================================ */
+function setAuthTab(tab){
+  const su = tab==='signup';
+  document.getElementById('signupForm').style.display = su?'block':'none';
+  document.getElementById('loginForm').style.display = su?'none':'block';
+  document.getElementById('tabSignup').className = su? 'btn btn-sm' : 'btn btn-sm btn-ghost';
+  document.getElementById('tabLogin').className = su? 'btn btn-sm btn-ghost' : 'btn btn-sm';
+}
+function submitSignup(){
+  const name = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim().toLowerCase();
+  const pass = document.getElementById('su-pass').value;
+  let ok = true;
+  setFieldError('f-name', !name); if(!name) ok=false;
+  const taken = email === 'taken@laghn.ai';
+  setFieldError('f-email', taken || !email); if(taken || !email) ok=false;
+  setFieldError('f-pass', pass.length < 8); if(pass.length<8) ok=false;
+  if(!ok) return;
+  state.authedEmail = email;
+  toast('Account created — verification email sent to '+email);
+  goto('onboarding');
+}
+function oauthSignup(){
+  state.authedEmail = 'google-user@gmail.com';
+  toast('Signed in with Google');
+  goto('onboarding');
+}
+function submitLogin(){
+  const email = document.getElementById('li-email').value.trim().toLowerCase();
+  const pass = document.getElementById('li-pass').value;
+  setFieldError('f-login-email', !email);
+  if(!email) return;
+  if(email === 'unverified@laghn.ai'){
+    toast('Please verify your email before logging in. Resend verification link sent.');
+    return;
+  }
+  if(!pass){ setFieldError('f-login-pass', true); return; }
+  setFieldError('f-login-pass', false);
+  state.authedEmail = email;
+  toast('Welcome back!');
+  goto(state.onboardingComplete ? 'dashboard' : 'onboarding');
+}
+
+/* ============================================================
+   ONBOARDING (4 steps, resumable, validated)
+============================================================ */
+function renderGarland(){
+  const g = document.getElementById('obGarland');
+  g.innerHTML='';
+  for(let i=1;i<=4;i++){
+    const b=document.createElement('div');
+    b.className='bead' + (i<state.onboarding.step?' done':(i===state.onboarding.step?' active':''));
+    g.appendChild(b);
+  }
+}
+function obShowStep(){
+  for(let i=1;i<=4;i++) document.getElementById('ob-step-'+i).style.display = (i===state.onboarding.step?'block':'none');
+  document.getElementById('obBack').style.visibility = state.onboarding.step===1?'hidden':'visible';
+  document.getElementById('obNext').textContent = state.onboarding.step===4 ? 'Finish' : 'Continue';
+  renderGarland();
+}
+function obNav(dir){
+  const o = state.onboarding;
+  if(dir===1){
+    if(o.step===1){
+      const n1=document.getElementById('ob-name1').value.trim(), n2=document.getElementById('ob-name2').value.trim();
+      const dateVal = document.getElementById('ob-date').value;
+      let ok=true;
+      setFieldError('f-ob-names', !n1 || !n2); if(!n1||!n2) ok=false;
+      const isPast = dateVal && new Date(dateVal) < new Date(new Date().toDateString());
+      setFieldError('f-ob-date', !dateVal || isPast); if(!dateVal||isPast) ok=false;
+      if(!ok) return;
+      o.name1=n1; o.name2=n2; o.date=dateVal;
+    }
+    if(o.step===2){ o.type=document.getElementById('ob-type').value; o.city=document.getElementById('ob-city').value; o.religion=document.getElementById('ob-religion').value; }
+    if(o.step===3){ o.guests=Number(document.getElementById('ob-guests').value); o.budget=Number(document.getElementById('ob-budget').value); }
+    if(o.step===4){
+      o.theme=document.getElementById('ob-theme').value; o.lang=document.getElementById('ob-lang').value; o.food=document.getElementById('ob-food').value;
+      finishOnboarding();
+      return;
+    }
+    o.step++;
+  } else {
+    o.step = Math.max(1,o.step-1);
+  }
+  obShowStep();
+}
+function finishOnboarding(){
+  state.onboardingComplete = true;
+  state.budget.total = state.onboarding.budget;
+  state.budget.guests = state.onboarding.guests;
+  recalcBudgetInternal();
+  toast('Welcome to your workspace, '+ (state.onboarding.name1||'there') +'!');
+  goto('dashboard');
+}
+obShowStep();
+
+/* ============================================================
+   DASHBOARD
+============================================================ */
+function renderDashboard(){
+  const o = state.onboarding;
+  const countdownEl = document.getElementById('dashCountdown');
+  const dateLine = document.getElementById('dashDateLine');
+  if(o.date){
+    const days = Math.max(0, Math.ceil((new Date(o.date) - new Date())/86400000));
+    countdownEl.textContent = days + ' days to go';
+    dateLine.textContent = 'Wedding date: ' + o.date;
+  } else {
+    countdownEl.textContent = '— days to go';
+    dateLine.textContent = 'Set your date in onboarding';
+  }
+  const spent = state.budget.categories.reduce((a,c)=>a+c.spent,0);
+  document.getElementById('dashSpent').textContent = spent.toLocaleString('en-IN');
+  document.getElementById('dashTotal').textContent = state.budget.total.toLocaleString('en-IN');
+  const bar = document.getElementById('dashBar');
+  const pct = state.budget.total? Math.min(100, (spent/state.budget.total)*100) : 0;
+  bar.querySelector('div').style.width = pct+'%';
+  bar.classList.toggle('over', spent > state.budget.total);
+
+  document.getElementById('dashSuggestion').textContent = state.onboardingComplete
+    ? `You're ${Math.round(pct)}% through your budget with ${state.guests? state.guests.filter(g=>g.rsvp==='Confirmed').length:0} confirmed guests. Consider booking your Venue soon — it's still unbooked.`
+    : 'Complete onboarding to get your first suggestion.';
+
+  const steps = [
+    ['Sign up / log in', !!state.authedEmail],
+    ['Complete onboarding', state.onboardingComplete],
+    ['Book a vendor', state.vendors.some(v=>v.booked)],
+    ['Send a Concierge instruction', state.chatHistory.length>0],
+    ['Run the Seat Optimizer', document.getElementById('seatingResult')?.dataset?.ran==='1'],
+  ];
+  document.getElementById('happyPathList').innerHTML = steps.map(([label,done])=>
+    `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;">
+      <span class="pill ${done?'pill-ok':'pill-warn'}">${done?'Done':'Pending'}</span>
+      <span style="font-size:13.5px;">${label}</span>
+    </div>`).join('');
+}
+
+/* ============================================================
+   BUDGET AI  (recalc, floors, overbudget flag)
+============================================================ */
+function recalcBudgetInternal(){
+  const b = state.budget;
+  const g = Math.max(b.guests, 1);
+  b.categories.forEach(c=>{
+    if(c.dependent){
+      c.planned = Math.max(Math.round(c.base * g), Math.round(c.base * 10)); // floor at 10-guest minimum
+    }
+  });
+}
+function recalcBudget(){
+  const val = Number(document.getElementById('budGuestInput').value);
+  if(!val && val!==0){ toast('Enter a guest count'); return; }
+  state.budget.guests = Math.max(0, val);
+  recalcBudgetInternal();
+  toast('Recalculated for '+state.budget.guests+' guests');
+  renderBudget();
+}
+function renderBudget(){
+  document.getElementById('budGuestInput').value = state.budget.guests;
+  const grid = document.getElementById('budgetCats');
+  grid.innerHTML = state.budget.categories.map(c=>{
+    const over = c.spent > c.planned;
+    const pct = c.planned? Math.min(100,(c.spent/c.planned)*100):0;
+    return `<div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; font-size:15px;">${c.name}</h3>
+        <span class="pill ${c.dependent?'pill-info':'pill-ok'}">${c.dependent?'Guest-linked':'Fixed'}</span>
+      </div>
+      <p class="helper">₹${c.spent.toLocaleString('en-IN')} of ₹${c.planned.toLocaleString('en-IN')}</p>
+      <div class="progress-bar ${over?'over':''}"><div style="width:${pct}%"></div></div>
+      ${over?'<p class="error-text" style="display:block;">Over budget for this category</p>':''}
+    </div>`;
+  }).join('');
+  const totalSpent = state.budget.categories.reduce((a,c)=>a+c.spent,0);
+  const daysElapsed = 30; // simulated
+  const dailyPace = totalSpent / daysElapsed || 0;
+  const projected = Math.round(totalSpent + dailyPace * 60);
+  document.getElementById('forecastText').textContent =
+    `At the current pace you're projected to spend about ₹${projected.toLocaleString('en-IN')} by the wedding date` +
+    (projected > state.budget.total ? ' — this is above your total budget of ₹'+state.budget.total.toLocaleString('en-IN')+'. Consider reallocating via the Concierge.' : ', within your total budget.');
+  renderDashboard();
+}
+
+/* ============================================================
+   VENDORS + MATCHMAKER  (booking updates budget)
+============================================================ */
+function resetVendorFilters(){ document.getElementById('vFilterCat').value=''; document.getElementById('vFilterCity').value=''; renderVendors(); }
+function renderVendors(){
+  const cat = document.getElementById('vFilterCat').value;
+  const city = document.getElementById('vFilterCity').value;
+  const list = state.vendors.filter(v=> (!cat||v.cat===cat) && (!city||v.city===city));
+  const grid = document.getElementById('vendorGrid');
+  if(list.length===0){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+      <h3 style="margin:0 0 6px;">No vendors match these filters</h3>
+      <p class="helper">Try a different category or city.</p>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="resetVendorFilters()">Reset filters</button>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = list.map((v)=>{
+    const idx = state.vendors.indexOf(v);
+    return `<div class="card vendor-card">
+      <div class="ph"></div>
+      <h3 style="margin:0 0 4px; font-size:15px;">${v.name}</h3>
+      <p class="helper">${v.cat} · ${v.city} · ₹${v.price.toLocaleString('en-IN')}</p>
+      ${v.booked ? `<span class="pill pill-ok">Booked</span>` :
+        `<button class="btn btn-primary btn-sm" onclick="bookVendor(${idx})">Book vendor</button>`}
+    </div>`;
+  }).join('');
+}
+function bookVendor(idx){
+  const v = state.vendors[idx];
+  if(v.booked){ toast('Already booked'); return; }
+  v.booked = true;
+  const cat = state.budget.categories.find(c=>c.name.toLowerCase()===v.cat.toLowerCase()) || state.budget.categories.find(c=>c.name==='Decoration');
+  cat.spent += v.price;
+  toast(`Booked ${v.name}. ${cat.name} spend updated to ₹${cat.spent.toLocaleString('en-IN')}.`);
+  if(cat.spent > cat.planned) toast(`${cat.name} is now over budget — booking still confirmed.`);
+  renderVendors();
+}
+function runMatch(){
+  const q = document.getElementById('matchQuery').value.trim().toLowerCase();
+  const errEl = document.getElementById('matchErr');
+  if(!q){ errEl.style.display='block'; return; }
+  errEl.style.display='none';
+  const words = q.split(/\s+/);
+  let scored = state.vendors.map(v=>({v, score: v.tags.filter(t=>words.some(w=>t.includes(w)||w.includes(t))).length}));
+  scored.sort((a,b)=>b.score-a.score);
+  const anyMatch = scored.some(s=>s.score>0);
+  document.getElementById('matchExplain').textContent = anyMatch
+    ? `Ranked by match to: "${q}". Top picks share your style keywords.`
+    : `No strong keyword signals found — showing a general relevance ranking instead.`;
+  document.getElementById('vFilterCat').value=''; document.getElementById('vFilterCity').value='';
+  const grid = document.getElementById('vendorGrid');
+  grid.innerHTML = scored.map(({v,score})=>{
+    const idx = state.vendors.indexOf(v);
+    return `<div class="card vendor-card">
+      <div class="ph"></div>
+      <h3 style="margin:0 0 4px; font-size:15px;">${v.name} ${score>0?`<span class="pill pill-ok" style="font-size:10px;">Match</span>`:''}</h3>
+      <p class="helper">${v.cat} · ${v.city} · ₹${v.price.toLocaleString('en-IN')}</p>
+      ${v.booked ? `<span class="pill pill-ok">Booked</span>` : `<button class="btn btn-primary btn-sm" onclick="bookVendor(${idx})">Book vendor</button>`}
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   AI CONCIERGE  (agentic actions on state)
+============================================================ */
+function addChat(text, who){ state.chatHistory.push({text,who}); renderChat(); }
+function renderChat(){
+  const wrap = document.getElementById('chatMsgs');
+  if(state.chatHistory.length===0){
+    wrap.innerHTML = `<div class="empty-state"><p style="margin:0;">Ask me to move budget, add a task, or check your countdown.</p></div>`;
+  } else {
+    wrap.innerHTML = state.chatHistory.map(m=>`<div class="msg ${m.who}">${m.text}</div>`).join('');
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+  document.getElementById('chatChips').innerHTML = ['Move ₹20,000 from Transport to Decoration','Add a task to confirm florist by Friday','How many days until the wedding?']
+    .map(s=>`<div class="chip" onclick="document.getElementById('chatInput').value='${s.replace(/'/g,"\\'")}'; sendConcierge();">${s}</div>`).join('');
+}
+function findCategory(name){
+  name = name.trim().toLowerCase();
+  return state.budget.categories.find(c=>c.name.toLowerCase()===name);
+}
+function sendConcierge(){
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  addChat(text, 'user');
+  input.value='';
+
+  const moveMatch = text.match(/move\s*₹?\s*([\d,]+)\s*from\s+([a-z ]+?)\s+to\s+([a-z ]+)/i);
+  const taskMatch = text.match(/add a task to (.+)/i);
+  const daysMatch = /how many days|countdown/i.test(text);
+
+  setTimeout(()=>{
+    if(moveMatch){
+      const amount = Number(moveMatch[1].replace(/,/g,''));
+      const from = findCategory(moveMatch[2]);
+      const to = findCategory(moveMatch[3]);
+      if(!from || !to){
+        addChat(`I couldn't find one of those categories. Your categories are: ${state.budget.categories.map(c=>c.name).join(', ')}. Which exact category did you mean?`, 'ai');
+        return;
+      }
+      from.planned -= amount; to.planned += amount;
+      const shortfall = from.planned < 0;
+      addChat(`Moved ₹${amount.toLocaleString('en-IN')} from ${from.name} to ${to.name}. ${from.name} planned is now ₹${from.planned.toLocaleString('en-IN')}${shortfall?` <span class="flag">— this leaves ${from.name} with a negative balance.</span>`:''}`, 'ai');
+      renderBudget();
+    } else if(taskMatch){
+      const title = taskMatch[1].replace(/by .+$/i,'').trim();
+      state.tasks.push({id:state.nextTaskId++, title: title.charAt(0).toUpperCase()+title.slice(1), due:'', status:'todo'});
+      addChat(`Added task "${title}" to your To Do list.`, 'ai');
+      renderTasks();
+    } else if(daysMatch){
+      const o = state.onboarding;
+      if(o.date){
+        const days = Math.max(0, Math.ceil((new Date(o.date) - new Date())/86400000));
+        addChat(`${days} days until the wedding.`, 'ai');
+      } else {
+        addChat(`You haven't set a wedding date yet — add one in Onboarding and I can count down for you.`, 'ai');
+      }
+    } else {
+      addChat(`I didn't quite catch an action there. I can move budget between categories, add tasks, or answer questions about your countdown — try one of the quick suggestions below.`, 'ai');
+    }
+  }, 350);
+}
+
+/* ============================================================
+   GUESTS + SEATING OPTIMIZER
+============================================================ */
+function clearGuestFilters(){ document.getElementById('guestSearch').value=''; document.getElementById('guestFilterRsvp').value=''; renderGuests(); }
+function renderGuests(){
+  const q = document.getElementById('guestSearch').value.trim().toLowerCase();
+  const rsvp = document.getElementById('guestFilterRsvp').value;
+  const list = state.guests.filter(g=> g.name.toLowerCase().includes(q) && (!rsvp||g.rsvp===rsvp));
+  const wrap = document.getElementById('guestTableWrap');
+  if(list.length===0){
+    wrap.innerHTML = `<div class="empty-state"><h3 style="margin:0 0 6px;">No guests match</h3><p class="helper">Try a different search or reset filters.</p>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="clearGuestFilters()">Reset filters</button></div>`;
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr><th>Name</th><th>RSVP</th></tr></thead><tbody>
+    ${list.map(g=>`<tr><td>${g.name}</td><td><span class="pill ${g.rsvp==='Confirmed'?'pill-ok':g.rsvp==='Declined'?'pill-warn':'pill-info'}">${g.rsvp}</span></td></tr>`).join('')}
+  </tbody></table>`;
+}
+function runSeatOptimizer(){
+  const confirmed = state.guests.filter(g=>g.rsvp==='Confirmed');
+  const box = document.getElementById('seatingResult');
+  if(confirmed.length===0){
+    box.dataset.ran='0';
+    box.innerHTML = `<div class="empty-state"><h3 style="margin:0 0 6px;">Nothing to seat yet</h3><p class="helper">No guests have confirmed their RSVP. Come back once you have confirmations.</p></div>`;
+    return;
+  }
+  const perTable = 8;
+  const tables = Math.ceil(confirmed.length / perTable);
+  box.dataset.ran='1';
+  let out = `<h3 style="margin-top:0;">Seating plan — ${tables} tables for ${confirmed.length} confirmed guests</h3>`;
+  for(let t=0;t<tables;t++){
+    const seat = confirmed.slice(t*perTable,(t+1)*perTable);
+    out += `<p class="helper"><b>Table ${t+1}:</b> ${seat.map(g=>g.name).join(', ')}</p>`;
+  }
+  box.innerHTML = out;
+  renderDashboard();
+}
+
+/* ============================================================
+   TASKS (kanban)
+============================================================ */
+function addTask(){
+  const title = document.getElementById('taskTitle').value.trim();
+  const due = document.getElementById('taskDue').value;
+  const errEl = document.getElementById('taskErr');
+  if(!title){ errEl.style.display='block'; return; }
+  errEl.style.display='none';
+  state.tasks.push({id:state.nextTaskId++, title, due: due || '(no due date set)', status:'todo'});
+  document.getElementById('taskTitle').value='';
+  document.getElementById('taskDue').value='';
+  renderTasks();
+}
+function moveTask(id, status){
+  const t = state.tasks.find(t=>t.id===id);
+  if(t){ t.status = status; renderTasks(); }
+}
+function renderTasks(){
+  const cols = [['todo','To do'],['doing','Doing'],['done','Done']];
+  const board = document.getElementById('kanbanBoard');
+  board.innerHTML = cols.map(([key,label])=>{
+    const items = state.tasks.filter(t=>t.status===key);
+    return `<div class="kanban-col">
+      <h4>${label} · ${items.length}</h4>
+      <div class="kanban-drop">
+      ${items.length===0 ? `<p class="helper" style="padding:8px;">Nothing here</p>` :
+        items.map(t=>`<div class="kanban-card">
+          ${t.title}<br><span class="helper">${t.due}</span>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            ${key!=='todo'?`<button class="btn btn-ghost btn-sm" onclick="moveTask(${t.id},'${key==='doing'?'todo':'doing'}')">←</button>`:''}
+            ${key!=='done'?`<button class="btn btn-ghost btn-sm" onclick="moveTask(${t.id},'${key==='todo'?'doing':'done'}')">→</button>`:''}
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* init */
+recalcBudgetInternal();
+goto('landing');
+</script>
+</body>
+</html>
